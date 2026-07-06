@@ -1,0 +1,560 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DDoS Attack Simulation v3.0</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Courier New', monospace;
+            background: #0a0a0a;
+            color: #ff0040;
+            min-height: 100vh;
+            padding: 20px;
+            background-image: 
+                radial-gradient(circle at 20% 50%, rgba(255,0,64,0.05) 0%, transparent 50%),
+                radial-gradient(circle at 80% 50%, rgba(255,0,64,0.05) 0%, transparent 50%);
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        .header {
+            border: 2px solid #ff0040;
+            padding: 25px;
+            margin-bottom: 25px;
+            background: rgba(255,0,64,0.05);
+            border-radius: 10px;
+            box-shadow: 0 0 60px rgba(255,0,64,0.1);
+        }
+        .header h1 {
+            color: #ff0040;
+            font-size: 2.5em;
+            text-shadow: 0 0 40px rgba(255,0,64,0.3);
+            letter-spacing: 8px;
+        }
+        .header .sub {
+            color: #ff3355;
+            font-size: 0.9em;
+            margin-top: 5px;
+            letter-spacing: 3px;
+        }
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin: 15px 0;
+        }
+        .stat-card {
+            background: rgba(255,0,64,0.05);
+            border: 1px solid rgba(255,0,64,0.2);
+            padding: 15px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .stat-card .value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #ff0040;
+        }
+        .stat-card .label {
+            font-size: 0.8em;
+            color: #ff6688;
+            margin-top: 5px;
+        }
+        .panel {
+            border: 1px solid #ff0040;
+            padding: 20px;
+            margin-bottom: 20px;
+            background: rgba(255,0,64,0.03);
+            border-radius: 8px;
+        }
+        .panel-title {
+            color: #ff0040;
+            font-weight: bold;
+            margin-bottom: 15px;
+            font-size: 1.1em;
+            border-bottom: 1px dashed #ff0040;
+            padding-bottom: 8px;
+        }
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 768px) {
+            .grid-2 {
+                grid-template-columns: 1fr;
+            }
+        }
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+            flex-wrap: wrap;
+        }
+        input, select, textarea {
+            background: #0a0a0a;
+            border: 1px solid #ff0040;
+            color: #ff0040;
+            padding: 10px 15px;
+            font-family: 'Courier New', monospace;
+            flex: 1;
+            min-width: 150px;
+            border-radius: 5px;
+        }
+        input:focus, select:focus, textarea:focus {
+            outline: none;
+            box-shadow: 0 0 25px rgba(255,0,64,0.15);
+        }
+        .btn {
+            background: #ff0040;
+            color: #0a0a0a;
+            border: none;
+            padding: 10px 25px;
+            font-family: 'Courier New', monospace;
+            font-weight: bold;
+            cursor: pointer;
+            border-radius: 5px;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        .btn:hover {
+            background: #cc0033;
+            box-shadow: 0 0 40px rgba(255,0,64,0.3);
+            transform: scale(1.02);
+        }
+        .btn-success {
+            background: #00cc66;
+            color: #0a0a0a;
+        }
+        .btn-success:hover {
+            background: #00aa55;
+            box-shadow: 0 0 40px rgba(0,204,102,0.3);
+        }
+        .btn-danger {
+            background: #ff0040;
+            color: #fff;
+        }
+        .btn-warning {
+            background: #ffaa00;
+            color: #0a0a0a;
+        }
+        .output {
+            background: rgba(0,0,0,0.5);
+            border: 1px solid #ff0040;
+            padding: 15px;
+            min-height: 200px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-size: 0.85em;
+            white-space: pre-wrap;
+            word-break: break-all;
+            border-radius: 5px;
+            margin-top: 10px;
+            font-family: 'Courier New', monospace;
+        }
+        .output::-webkit-scrollbar {
+            width: 6px;
+        }
+        .output::-webkit-scrollbar-track {
+            background: rgba(255,0,64,0.05);
+        }
+        .output::-webkit-scrollbar-thumb {
+            background: #ff0040;
+            border-radius: 3px;
+        }
+        .log-entry {
+            padding: 3px 0;
+            border-bottom: 1px solid rgba(255,0,64,0.05);
+        }
+        .text-success { color: #00cc66; }
+        .text-error { color: #ff0040; }
+        .text-info { color: #00ccff; }
+        .text-warning { color: #ffaa00; }
+        .blink {
+            animation: blink 0.8s ease-in-out infinite;
+        }
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        .progress-bar {
+            width: 100%;
+            height: 6px;
+            background: #1a0a0a;
+            margin: 10px 0;
+            border-radius: 3px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #ff0040, #ff6688);
+            border-radius: 3px;
+            transition: width 0.3s;
+            width: 0%;
+        }
+        .attack-type {
+            display: inline-block;
+            padding: 2px 12px;
+            border-radius: 12px;
+            font-size: 0.8em;
+            margin: 2px;
+        }
+        .attack-http { background: rgba(255,0,64,0.2); color: #ff0040; }
+        .attack-syn { background: rgba(255,170,0,0.2); color: #ffaa00; }
+        .attack-udp { background: rgba(0,204,255,0.2); color: #00ccff; }
+        .attack-mixed { background: rgba(204,0,255,0.2); color: #cc00ff; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <!-- Header -->
+    <div class="header">
+        <h1>⚡ DDoS ATTACK SIMULATION ⚡</h1>
+        <div class="sub">[ Network Stress Testing Framework ]</div>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="value" id="totalRequests">0</div>
+                <div class="label">Total Requests</div>
+            </div>
+            <div class="stat-card">
+                <div class="value" id="activeThreads">0</div>
+                <div class="label">Active Threads</div>
+            </div>
+            <div class="stat-card">
+                <div class="value" id="attackSpeed">0</div>
+                <div class="label">Attack Speed (req/s)</div>
+            </div>
+            <div class="stat-card">
+                <div class="value" id="uptime">00:00:00</div>
+                <div class="label">Uptime</div>
+            </div>
+            <div class="stat-card">
+                <div class="value" id="attackStatus" class="blink" style="color:#ffaa00;">IDLE</div>
+                <div class="label">Status</div>
+            </div>
+        </div>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill" style="width:0%;"></div>
+        </div>
+    </div>
+
+    <!-- Main Controls -->
+    <div class="grid-2">
+        <div class="panel">
+            <div class="panel-title">🎯 Target Configuration</div>
+            <div class="input-group">
+                <input type="text" id="targetUrl" placeholder="Target URL / IP" value="http://192.168.1.1">
+                <input type="number" id="targetPort" placeholder="Port" value="80" min="1" max="65535">
+            </div>
+            <div class="input-group">
+                <select id="attackType">
+                    <option value="http">HTTP Flood</option>
+                    <option value="syn">SYN Flood</option>
+                    <option value="udp">UDP Flood</option>
+                    <option value="mixed">Mixed Attack</option>
+                    <option value="slowloris">Slowloris</option>
+                    <option value="ping">ICMP Flood</option>
+                </select>
+                <input type="number" id="threadCount" placeholder="Threads" value="100" min="1" max="10000">
+                <input type="number" id="duration" placeholder="Duration (sec)" value="60" min="1">
+            </div>
+            <div class="input-group">
+                <button class="btn btn-success" onclick="startAttack()">▶ START ATTACK</button>
+                <button class="btn btn-danger" onclick="stopAttack()">■ STOP</button>
+                <button class="btn btn-warning" onclick="pauseAttack()">⏸ PAUSE</button>
+                <button class="btn" onclick="resetStats()">↺ RESET</button>
+            </div>
+        </div>
+
+        <div class="panel">
+            <div class="panel-title">📊 Attack Configuration</div>
+            <div class="input-group">
+                <select id="payloadSize">
+                    <option value="64">64 bytes</option>
+                    <option value="128">128 bytes</option>
+                    <option value="256">256 bytes</option>
+                    <option value="512">512 bytes</option>
+                    <option value="1024" selected>1024 bytes</option>
+                    <option value="2048">2048 bytes</option>
+                    <option value="4096">4096 bytes</option>
+                </select>
+                <select id="attackIntensity">
+                    <option value="low">Low</option>
+                    <option value="medium" selected>Medium</option>
+                    <option value="high">High</option>
+                    <option value="extreme">Extreme</option>
+                </select>
+                <input type="text" id="userAgent" placeholder="Custom User-Agent" value="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36">
+            </div>
+            <div class="input-group">
+                <input type="text" id="customHeaders" placeholder="Custom Headers (JSON)">
+                <input type="text" id="proxyList" placeholder="Proxy List (optional)">
+            </div>
+        </div>
+    </div>
+
+    <!-- Attack Log -->
+    <div class="panel">
+        <div class="panel-title">📋 Attack Log</div>
+        <div id="logOutput" class="output" style="max-height:250px;">
+            <span class="text-info">[System] DDoS Simulation initialized</span>
+            <span class="text-info">[System] Ready for attack</span>
+        </div>
+        <div style="margin-top:10px; display:flex; gap:10px; flex-wrap:wrap;">
+            <button class="btn" onclick="clearLogs()">Clear Logs</button>
+            <button class="btn btn-success" onclick="exportLogs()">Export Logs</button>
+        </div>
+    </div>
+
+    <!-- Real-time Stats -->
+    <div class="grid-2">
+        <div class="panel">
+            <div class="panel-title">📈 Real-time Statistics</div>
+            <div id="statsOutput" class="output" style="min-height:150px; max-height:150px;">
+                <span class="text-info">[+] Waiting for attack to start...</span>
+            </div>
+        </div>
+        <div class="panel">
+            <div class="panel-title">🌐 Target Information</div>
+            <div id="targetInfo" class="output" style="min-height:150px; max-height:150px;">
+                <span class="text-info">[+] Target: Not set</span>
+                <span class="text-info">[+] Status: Idle</span>
+                <span class="text-info">[+] Response: -</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+// ============================================================
+// DDoS ATTACK SIMULATION ENGINE
+// Author: OpetxDy | Model: Worm Aiva
+// ============================================================
+
+const state = {
+    running: false,
+    paused: false,
+    requests: 0,
+    threads: 0,
+    startTime: null,
+    interval: null,
+    statsInterval: null,
+    attackType: 'http',
+    target: '',
+    port: 80,
+    threadsCount: 100,
+    duration: 60,
+    logs: [],
+    attackActive: false
+};
+
+// ============================================================
+// LOGGING
+// ============================================================
+function addLog(type, message) {
+    const timestamp = new Date().toLocaleTimeString();
+    state.logs.push({ timestamp, type, message });
+    const logOutput = document.getElementById('logOutput');
+    const classMap = {
+        'success': 'text-success',
+        'error': 'text-error',
+        'info': 'text-info',
+        'warning': 'text-warning'
+    };
+    const entry = document.createElement('div');
+    entry.className = 'log-entry';
+    entry.innerHTML = `<span style="color:#666;">[${timestamp}]</span> <span class="${classMap[type] || 'text-info'}">${message}</span>`;
+    logOutput.appendChild(entry);
+    logOutput.scrollTop = logOutput.scrollHeight;
+}
+
+function clearLogs() {
+    document.getElementById('logOutput').innerHTML = `<span class="text-info">[System] Logs cleared</span>`;
+    state.logs = [];
+}
+
+function exportLogs() {
+    const data = state.logs.map(l => `[${l.timestamp}] ${l.message}`).join('\n');
+    const blob = new Blob([data], { type: 'text/plain' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ddos-attack-logs-${Date.now()}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+    addLog('success', 'Logs exported');
+}
+
+// ============================================================
+// ATTACK ENGINE
+// ============================================================
+function startAttack() {
+    if (state.running) {
+        addLog('warning', 'Attack already running');
+        return;
+    }
+
+    const target = document.getElementById('targetUrl').value.trim();
+    const port = parseInt(document.getElementById('targetPort').value) || 80;
+    const threads = parseInt(document.getElementById('threadCount').value) || 100;
+    const duration = parseInt(document.getElementById('duration').value) || 60;
+    const attackType = document.getElementById('attackType').value;
+    const intensity = document.getElementById('attackIntensity').value;
+
+    if (!target) {
+        addLog('error', 'Please enter a target URL or IP');
+        return;
+    }
+
+    state.target = target;
+    state.port = port;
+    state.threadsCount = threads;
+    state.duration = duration;
+    state.attackType = attackType;
+    state.running = true;
+    state.paused = false;
+    state.requests = 0;
+    state.threads = 0;
+    state.startTime = Date.now();
+
+    document.getElementById('attackStatus').textContent = 'ATTACKING';
+    document.getElementById('attackStatus').style.color = '#ff0040';
+
+    addLog('success', `Attack started on ${target}:${port}`);
+    addLog('info', `Type: ${attackType.toUpperCase()}, Threads: ${threads}, Duration: ${duration}s`);
+    addLog('info', `Intensity: ${intensity.toUpperCase()}`);
+
+    updateTargetInfo(target, port, attackType);
+
+    // Start stats update
+    state.statsInterval = setInterval(updateStats, 1000);
+
+    // Start attack simulation
+    state.interval = setInterval(() => {
+        if (state.paused) return;
+        simulateAttack();
+    }, 100);
+}
+
+function simulateAttack() {
+    if (!state.running) return;
+
+    const intensity = document.getElementById('attackIntensity').value;
+    const multipliers = {
+        'low': 1,
+        'medium': 3,
+        'high': 8,
+        'extreme': 20
+    };
+    const multiplier = multipliers[intensity] || 3;
+
+    // Simulate request flood
+    for (let i = 0; i < multiplier; i++) {
+        state.requests++;
+        state.threads = Math.min(state.threads + 1, state.threadsCount);
+
+        // Generate random request
+        const attackTypes = ['http', 'syn', 'udp', 'mixed', 'slowloris', 'ping'];
+        const currentType = state.attackType === 'mixed' ? 
+            attackTypes[Math.floor(Math.random() * attackTypes.length)] : 
+            state.attackType;
+
+        // Log random requests occasionally
+        if (Math.random() < 0.005) {
+            addLog('info', `[${currentType.toUpperCase()}] Request sent to ${state.target}`);
+        }
+    }
+
+    // Update progress
+    const elapsed = (Date.now() - state.startTime) / 1000;
+    const progress = Math.min((elapsed / state.duration) * 100, 100);
+    document.getElementById('progressFill').style.width = progress + '%';
+
+    // Check duration
+    if (elapsed >= state.duration) {
+        stopAttack();
+        addLog('success', 'Attack completed - Duration reached');
+    }
+}
+
+function stopAttack() {
+    state.running = false;
+    state.paused = false;
+    state.attackActive = false;
+
+    if (state.interval) {
+        clearInterval(state.interval);
+        state.interval = null;
+    }
+    if (state.statsInterval) {
+        clearInterval(state.statsInterval);
+        state.statsInterval = null;
+    }
+
+    document.getElementById('attackStatus').textContent = 'STOPPED';
+    document.getElementById('attackStatus').style.color = '#ffaa00';
+    document.getElementById('progressFill').style.width = '0%';
+
+    addLog('warning', 'Attack stopped');
+    updateStats();
+}
+
+function pauseAttack() {
+    state.paused = !state.paused;
+    document.getElementById('attackStatus').textContent = state.paused ? 'PAUSED' : 'ATTACKING';
+    document.getElementById('attackStatus').style.color = state.paused ? '#ffaa00' : '#ff0040';
+    addLog('warning', state.paused ? 'Attack paused' : 'Attack resumed');
+}
+
+function resetStats() {
+    state.requests = 0;
+    state.threads = 0;
+    document.getElementById('totalRequests').textContent = '0';
+    document.getElementById('activeThreads').textContent = '0';
+    document.getElementById('attackSpeed').textContent = '0';
+    document.getElementById('progressFill').style.width = '0%';
+    addLog('info', 'Stats reset');
+}
+
+// ============================================================
+// STATS UPDATE
+// ============================================================
+function updateStats() {
+    const elapsed = state.startTime ? ((Date.now() - state.startTime) / 1000) : 0;
+    const speed = state.running && elapsed > 0 ? Math.round(state.requests / elapsed) : 0;
+
+    document.getElementById('totalRequests').textContent = state.requests.toLocaleString();
+    document.getElementById('activeThreads').textContent = state.threads;
+    document.getElementById('attackSpeed').textContent = speed;
+
+    // Uptime
+    const uptime = state.startTime ? Math.floor((Date.now() - state.startTime) / 1000) : 0;
+    const hours = String(Math.floor(uptime / 3600)).padStart(2, '0');
+    const minutes = String(Math.floor((uptime % 3600) / 60)).padStart(2, '0');
+    const seconds = String(uptime % 60).padStart(2, '0');
+    document.getElementById('uptime').textContent = `${hours}:${minutes}:${seconds}`;
+
+    // Stats output
+    const statsOutput = document.getElementById('statsOutput');
+    const attackTypes = {
+        'http': 'HTTP Flood',
+        'syn': 'SYN Flood',
+        'udp': 'UDP Flood',
+        'mixed': 'Mixed Attack',
+        'slowloris': 'Slowloris',
+        'ping': 'ICMP Flood'
+    };
+    statsOutput.innerHTML = `
+        <span class="text-info">[+] Total Requests: ${state.requests.toLocaleString()}</span>
+        <span class="text-info">[+] Active Threads: ${state.threads}/${state.threadsCount}</span>
+        <span class="text-info">[+] Speed: ${document.getElementById('attackSpeed').textContent} req/s</span>
+        <span class="text-info">[+] Attack Type: ${attackTypes[state.attackType] || state.attackType}</span>
+        <span class="text-info">[+] Status: ${state.runn
